@@ -1,0 +1,23 @@
+[Unit]
+Description=Ilim smart-home stand MCP server (MQTT -> MCP tools for the bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/ilim-stand-site
+EnvironmentFile=/opt/ilim-stand-site/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=STAND_MQTT=1
+Environment=STAND_MCP_PUBLIC=1
+Environment=STAND_CONFIG=/opt/ilim-stand-site/devices.json
+ExecStart=/bin/sh -c 'exec /opt/ilim-stand-site/venv/bin/python /opt/ilim-stand-site/mcp_server.py --http --host 127.0.0.1 --port "${STAND_MCP_PORT:-8766}"'
+Restart=on-failure
+RestartSec=5
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

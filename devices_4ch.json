@@ -1,0 +1,18 @@
+{
+  "devices": [
+    {"id": "light_living",  "name": "Свет в гостиной", "kind": "light",  "channel": 1,
+     "aliases": ["гостиная", "зал", "конок бөлмө", "реле 1"]},
+    {"id": "light_kitchen", "name": "Свет на кухне",   "kind": "light",  "channel": 2,
+     "aliases": ["кухня", "ашкана", "реле 2"]},
+    {"id": "fan",           "name": "Вентилятор",      "kind": "fan",    "channel": 3,
+     "aliases": ["вентилятор", "желдеткич", "реле 3"]},
+    {"id": "socket",        "name": "Розетка",         "kind": "socket", "channel": 4,
+     "aliases": ["розетка", "реле 4"]}
+  ],
+  "scenes": {
+    "leave":   {"name": "Ухожу из дома", "set": {"all": false}},
+    "home":    {"name": "Я дома",        "set": {"light_living": true, "light_kitchen": true}},
+    "night":   {"name": "Ночь",          "set": {"all": false}},
+    "morning": {"name": "Утро",          "set": {"light_kitchen": true}}
+  }
+}

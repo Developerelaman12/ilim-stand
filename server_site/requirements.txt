@@ -1,0 +1,4 @@
+paho-mqtt>=2
+mcp>=2,<3
+httpx
+uvicorn

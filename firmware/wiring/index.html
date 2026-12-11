@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Схема подключения стенда</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a kit manual's wiring sheet: exact, calm, nothing extra
+   IDEA: the printed wiring card that ships with an electronics kit
+   PICTURE: the three boards with every wire drawn in its own colour, pin to pin
+   COLOUR and TYPE: aluminium ground, black ink, wires in the usual hues (red power, black ground); Geist
+   LAYOUT: title, the big drawing, then the pin table, then where the pins are and the checks before power-on */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5d6168,#9aa0a8);
+ --panel:light-dark(#f6f6f7,#1d1f22);--line:light-dark(#cfd2d6,#30333a);--acc:#ff4f00;--gnd:light-dark(#1b1b1b,#d9dce0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 10px;font-weight:600;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px;font-weight:600}
+.lead{color:var(--mute);max-width:68ch;margin:0}
+figure{margin:24px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(8px,2vw,20px)}
+figure svg{display:block;width:100%;height:auto}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;padding:0 6px}
+.wire-key{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 6px 0;font-size:14px}
+.wire-key span{display:inline-flex;align-items:center;gap:7px}
+.wire-key i{width:26px;height:5px;border-radius:3px;display:inline-block}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);padding-top:0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);border-bottom:1.5px solid var(--ink);padding:8px 10px 6px 0}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td b{font-weight:600;white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+ol,ul{margin:0;padding-left:22px}li{margin-bottom:10px}
+.warn{border-left:3px solid var(--acc);padding:2px 0 2px 14px;margin:18px 0 0}
+.alt{margin-top:28px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<div class="band">
+ <h1>Схема подключения стенда: NodeMCU V3 (ESP8266), датчик влажности DHT11 и 4 реле</h1>
+ <p class="lead">Десять проводов, макетная плата не нужна: у платы есть отдельные выводы 3V (3,3 В) и VU (5 В от USB) и несколько G (земля). Плата сама выходит в интернет по Wi‑Fi и отправляет данные в MQTT‑брокер, поэтому ноутбук ей не нужен: хватит любой USB‑зарядки на 5 В.</p>
+
+ <figure>
+  <svg viewBox="0 0 1000 670" role="img" aria-label="NodeMCU V3: D7 к DHT11 S, нижние G и 3V справа к DHT11 минус и плюс; D2, D3, D5, D6 к реле IN1–IN4; G слева сверху к реле GND; VU к реле VCC" font-family="Geist, system-ui, sans-serif">
+   <style>.w{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.h{fill:none;stroke:var(--panel);stroke-width:11;stroke-linejoin:round}</style>
+   <rect x="60" y="70" width="240" height="526" rx="10" fill="#17181b"/>
+   <rect x="115" y="84" width="130" height="66" rx="4" fill="#b8bcc2"/><text x="180" y="122" text-anchor="middle" font-size="13" fill="#3a3d42">ESP8266MOD</text>
+   <text x="180" y="372" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">NodeMCU V3</text><text x="180" y="392" text-anchor="middle" font-size="12" fill="#c9cdd2">ESP8266, Lolin</text>
+   <rect x="158" y="582" width="44" height="26" rx="4" fill="#b8bcc2"/><text x="180" y="660" text-anchor="middle" font-size="13" fill="currentColor">micro‑USB → зарядка 5 В или ноутбук</text>
+   <circle cx="68" cy="180" r="4" fill="#56607a"/><text x="80" y="184" font-size="11" font-weight="400" fill="#9aa3b5">A0</text>
+   <circle cx="68" cy="208" r="4" fill="#fff"/><text x="80" y="212" font-size="13" font-weight="600" fill="#fff">G</text>
+   <circle cx="68" cy="236" r="4" fill="#fff"/><text x="80" y="240" font-size="13" font-weight="600" fill="#fff">VU</text>
+   <circle cx="68" cy="264" r="4" fill="#56607a"/><text x="80" y="268" font-size="11" font-weight="400" fill="#9aa3b5">S3</text>
+   <circle cx="68" cy="292" r="4" fill="#56607a"/><text x="80" y="296" font-size="11" font-weight="400" fill="#9aa3b5">S2</text>
+   <circle cx="68" cy="320" r="4" fill="#56607a"/><text x="80" y="324" font-size="11" font-weight="400" fill="#9aa3b5">S1</text>
+   <circle cx="68" cy="348" r="4" fill="#56607a"/><text x="80" y="352" font-size="11" font-weight="400" fill="#9aa3b5">SC</text>
+   <circle cx="68" cy="376" r="4" fill="#56607a"/><text x="80" y="380" font-size="11" font-weight="400" fill="#9aa3b5">S0</text>
+   <circle cx="68" cy="404" r="4" fill="#56607a"/><text x="80" y="408" font-size="11" font-weight="400" fill="#9aa3b5">SK</text>
+   <circle cx="68" cy="432" r="4" fill="#56607a"/><text x="80" y="436" font-size="11" font-weight="400" fill="#9aa3b5">G</text>
+   <circle cx="68" cy="460" r="4" fill="#56607a"/><text x="80" y="464" font-size="11" font-weight="400" fill="#9aa3b5">3V</text>
+   <circle cx="68" cy="488" r="4" fill="#56607a"/><text x="80" y="492" font-size="11" font-weight="400" fill="#9aa3b5">EN</text>
+   <circle cx="68" cy="516" r="4" fill="#56607a"/><text x="80" y="520" font-size="11" font-weight="400" fill="#9aa3b5">RST</text>
+   <circle cx="68" cy="544" r="4" fill="#56607a"/><text x="80" y="548" font-size="11" font-weight="400" fill="#9aa3b5">G</text>
+   <circle cx="68" cy="572" r="4" fill="#56607a"/><text x="80" y="576" font-size="11" font-weight="400" fill="#9aa3b5">VIN</text>
+   <circle cx="292" cy="180" r="4" fill="#56607a"/><text x="280" y="184" text-anchor="end" font-size="11" font-weight="400" fill="#9aa3b5">D0</text>
+   <circle cx="292" cy="208" r="4" fill="#56607a"/><text x="280" y="212" text-anchor="end" font-size="11" font-weight="400" fill="#9aa3b5">D1</text>
+   <circle cx="292" cy="236" r="4" fill="#fff"/><text x="280" y="240" text-anchor="end" font-size="13" font-weight="600" fill="#fff">D2</text>
+   <circle cx="292" cy="264" r="4" fill="#fff"/><text x="280" y="268" text-anchor="end" font-size="13" font-weight="600" fill="#fff">D3</text>
+   <circle cx="292" cy="292" r="4" fill="#56607a"/><text x="280" y="296" text-anchor="end" font-size="11" font-weight="400" fill="#9aa3b5">D4</text>
+   <circle cx="292" cy="320" r="4" fill="#56607a"/><text x="280" y="324" text-anchor="end" font-size="11" font-weight="400" fill="#9aa3b5">3V</text>
+   <circle cx="292" cy="348" r="4" fill="#56607a"/><text x="280" y="352" text-anchor="end" font-size="11" font-weight="400" fill="#9aa3b5">G</text>
+   <circle cx="292" cy="376" r="4" fill="#fff"/><text x="280" y="380" text-anchor="end" font-size="13" font-weight="600" fill="#fff">D5</text>
+   <circle cx="292" cy="404" r="4" fill="#fff"/><text x="280" y="408" text-anchor="end" font-size="13" font-weight="600" fill="#fff">D6</text>
+   <circle cx="292" cy="432" r="4" fill="#fff"/><text x="280" y="436" text-anchor="end" font-size="13" font-weight="600" fill="#fff">D7</text>
+   <circle cx="292" cy="460" r="4" fill="#56607a"/><text x="280" y="464" text-anchor="end" font-size="11" font-weight="400" fill="#9aa3b5">D8</text>
+   <circle cx="292" cy="488" r="4" fill="#56607a"/><text x="280" y="492" text-anchor="end" font-size="11" font-weight="400" fill="#9aa3b5">RX</text>
+   <circle cx="292" cy="516" r="4" fill="#56607a"/><text x="280" y="520" text-anchor="end" font-size="11" font-weight="400" fill="#9aa3b5">TX</text>
+   <circle cx="292" cy="544" r="4" fill="#fff"/><text x="280" y="548" text-anchor="end" font-size="13" font-weight="600" fill="#fff">G</text>
+   <circle cx="292" cy="572" r="4" fill="#fff"/><text x="280" y="576" text-anchor="end" font-size="13" font-weight="600" fill="#fff">3V</text>
+   <rect x="640" y="60" width="320" height="260" rx="8" fill="#2c3e8f"/>
+   <rect x="800" y="74" width="140" height="52" rx="3" fill="#1e66d0"/><text x="870" y="105" text-anchor="middle" font-size="12" fill="#e6ecff">реле 1</text>
+   <rect x="800" y="134" width="140" height="52" rx="3" fill="#1e66d0"/><text x="870" y="165" text-anchor="middle" font-size="12" fill="#e6ecff">реле 2</text>
+   <rect x="800" y="194" width="140" height="52" rx="3" fill="#1e66d0"/><text x="870" y="225" text-anchor="middle" font-size="12" fill="#e6ecff">реле 3</text>
+   <rect x="800" y="254" width="140" height="52" rx="3" fill="#1e66d0"/><text x="870" y="285" text-anchor="middle" font-size="12" fill="#e6ecff">реле 4</text>
+   <circle cx="648" cy="100" r="4" fill="#fff"/><text x="660" y="105" font-size="13" font-weight="600" fill="#fff">GND</text>
+   <circle cx="648" cy="135" r="4" fill="#fff"/><text x="660" y="140" font-size="13" font-weight="600" fill="#fff">IN1</text>
+   <circle cx="648" cy="170" r="4" fill="#fff"/><text x="660" y="175" font-size="13" font-weight="600" fill="#fff">IN2</text>
+   <circle cx="648" cy="205" r="4" fill="#fff"/><text x="660" y="210" font-size="13" font-weight="600" fill="#fff">IN3</text>
+   <circle cx="648" cy="240" r="4" fill="#fff"/><text x="660" y="245" font-size="13" font-weight="600" fill="#fff">IN4</text>
+   <circle cx="648" cy="275" r="4" fill="#fff"/><text x="660" y="280" font-size="13" font-weight="600" fill="#fff">VCC</text>
+   <text x="800" y="42" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">Блок реле, 4 канала, 5 В</text>
+   <rect x="640" y="400" width="170" height="180" rx="8" fill="#2a6fdb"/><rect x="710" y="420" width="82" height="140" rx="4" fill="#8fbaf2"/>
+   <circle cx="648" cy="432" r="4" fill="#fff"/><text x="662" y="437" font-size="15" font-weight="600" fill="#fff">S</text>
+   <circle cx="648" cy="488" r="4" fill="#fff"/><text x="662" y="493" font-size="15" font-weight="600" fill="#fff">+</text>
+   <circle cx="648" cy="544" r="4" fill="#fff"/><text x="662" y="549" font-size="15" font-weight="600" fill="#fff">−</text>
+   <text x="725" y="604" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">DHT11</text>
+   <path class="h" d="M292 236 H420 V135 H648"/><path class="w" d="M292 236 H420 V135 H648" stroke="#2a6fdb"/>
+   <path class="h" d="M292 264 H450 V170 H648"/><path class="w" d="M292 264 H450 V170 H648" stroke="#1f9d55"/>
+   <path class="h" d="M292 376 H480 V205 H648"/><path class="w" d="M292 376 H480 V205 H648" stroke="#8e44ad"/>
+   <path class="h" d="M292 404 H510 V240 H648"/><path class="w" d="M292 404 H510 V240 H648" stroke="#7a7f87"/>
+   <path class="h" d="M68 208 H40 V40 H620 V100 H648"/><path class="w" d="M68 208 H40 V40 H620 V100 H648" stroke="var(--gnd)"/>
+   <path class="h" d="M68 236 H25 V625 H985 V340 H625 V275 H648"/><path class="w" d="M68 236 H25 V625 H985 V340 H625 V275 H648" stroke="#d7263d"/>
+   <path class="h" d="M292 432 H648"/><path class="w" d="M292 432 H648" stroke="#e6b400"/>
+   <path class="h" d="M292 544 H648"/><path class="w" d="M292 544 H648" stroke="var(--gnd)"/>
+   <path class="h" d="M292 572 H600 V488 H648"/><path class="w" d="M292 572 H600 V488 H648" stroke="#f08c00"/>
+   </svg>
+ <figcaption>Подписи выводов — как на вашей плате NodeMCU V3, USB‑разъём снизу. Белые точки — выводы, к которым идут провода.</figcaption>
+  <div class="wire-key"><span><i style="background:#d7263d"></i>5 В (VU)</span><span><i style="background:#f08c00"></i>3,3 В</span><span><i style="background:var(--gnd)"></i>земля</span><span><i style="background:#e6b400"></i>данные датчика</span><span><i style="background:#2a6fdb"></i><i style="background:#1f9d55"></i><i style="background:#8e44ad"></i><i style="background:#7a7f87"></i>реле 1–4</span></div>
+ </figure>
+</div>
+
+<div class="band cols">
+ <section>
+  <h2>Куда какой провод</h2>
+  <table class="stack">
+   <thead><tr><th>NodeMCU</th><th>Куда</th><th>Зачем</th></tr></thead>
+   <tbody>
+    <tr><td><span class="sw" style="background:#e6b400"></span><b>D7</b></td><td>DHT11 <b>S</b> (DATA, OUT)</td><td>влажность и температура</td></tr>
+    <tr><td><span class="sw" style="background:#f08c00"></span><b>3V</b> (справа внизу)</td><td>DHT11 <b>+</b></td><td>питание датчика 3,3 В</td></tr>
+    <tr><td><span class="sw" style="background:var(--gnd)"></span><b>G</b> (справа, над 3V)</td><td>DHT11 <b>−</b></td><td>земля датчика</td></tr>
+    <tr><td><span class="sw" style="background:#2a6fdb"></span><b>D2</b></td><td>реле <b>IN1</b></td><td>реле 1</td></tr>
+    <tr><td><span class="sw" style="background:#1f9d55"></span><b>D3</b></td><td>реле <b>IN2</b></td><td>реле 2</td></tr>
+    <tr><td><span class="sw" style="background:#8e44ad"></span><b>D5</b></td><td>реле <b>IN3</b></td><td>реле 3</td></tr>
+    <tr><td><span class="sw" style="background:#7a7f87"></span><b>D6</b></td><td>реле <b>IN4</b></td><td>реле 4</td></tr>
+    <tr><td><span class="sw" style="background:var(--gnd)"></span><b>G</b> (слева, второй сверху)</td><td>реле <b>GND</b></td><td>земля реле</td></tr>
+    <tr><td><span class="sw" style="background:#d7263d"></span><b>VU</b> (слева, третий сверху)</td><td>реле <b>VCC</b></td><td>5 В от USB на катушки реле</td></tr>
+   </tbody>
+  </table>
+
+  <div class="alt">
+   <h2>Где эти выводы</h2>
+   <ul>
+    <li>Плату кладите USB‑разъёмом к себе, надписями вверх. <b>D2, D3, D5, D6, D7</b>, нижние <b>G</b> и <b>3V</b> — в правом ряду.</li>
+    <li><b>VU</b> и <b>G</b> для реле — вверху левого ряда, сразу под <b>A0</b>.</li>
+    <li><b>Не берите VIN для реле.</b> На NodeMCU V3 это только вход питания: от USB на нём 5 В нет, и блок реле не включится, даже светодиод питания не загорится.</li>
+    <li><b>D4, D8</b> не занимайте: от них зависит, загрузится ли плата. <b>D3</b> из той же группы, но с блоком реле он работает: вход реле сам держит на нём плюс, пока плата загружается.</li>
+   </ul>
+  </div>
+ </section>
+
+ <section>
+  <h2>Включение</h2>
+  <ol>
+   <li>Подключите провода, потом USB. Плата уже прошита.</li>
+   <li>При первом включении плата раздаёт Wi‑Fi <b>Ilim-Stand</b> (пароль <b>ilimstand</b>). Подключитесь к ней с телефона: откроется страница, где выберите свою сеть <b>2,4 ГГц</b> и введите пароль. Сети 5 ГГц плата не видит.</li>
+   <li>Плата запомнит сеть и дальше подключается сама, а данные уходят в MQTT‑брокер. Если при включении сохранённой сети нет (сменили роутер или пароль), плата снова раздаст Ilim-Stand.</li>
+   <li>В той же сети страница стенда открывается по адресу <b>http://ilim-stand.local</b>.</li>
+  </ol>
+  <h2 style="margin-top:24px">Если что-то не так</h2>
+  <ol>
+   <li>Надписи на выводах DHT11 бывают в разном порядке. Подключайте по надписям <b>S</b>, <b>+</b>, <b>−</b> на самом датчике, а не по месту на рисунке.</li>
+   <li>Реле включаются низким уровнем (IN = 0), программа это учитывает. Плата даёт на выводы 3,3 В, а не 5 В. Если реле не включаются или не выключаются до конца, снимите перемычку JD‑VCC–VCC, подайте 5 В с VU на JD‑VCC, а 3,3 В с 3V на VCC.</li>
+   <li>Если плата перезагружается в момент щелчка реле, слабый USB‑кабель или зарядка: возьмите зарядку на 1 А и короткий кабель.</li>
+  </ol>
+  <p class="warn"><b>230 В — только после проверки и вместе с тем, кто умеет работать с сетью.</b> Контакты реле рассчитаны на сеть, но на открытом стенде её не подключают. Для проверки хватит ламп или вентилятора на 5–12 В от отдельного блока питания.</p>
+ </section>
+</div>
+</body></html>

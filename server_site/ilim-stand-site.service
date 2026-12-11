@@ -1,0 +1,20 @@
+[Unit]
+Description=Ilim smart-home stand site (MQTT -> web page)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/ilim-stand-site
+EnvironmentFile=/opt/ilim-stand-site/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/ilim-stand-site/venv/bin/python /opt/ilim-stand-site/app.py
+Restart=on-failure
+RestartSec=5
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

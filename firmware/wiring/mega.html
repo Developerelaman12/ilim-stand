@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Схема подключения стенда</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a kit manual's wiring sheet: exact, calm, nothing extra
+   IDEA: the printed wiring card that ships with an electronics kit
+   PICTURE: the three boards with every wire drawn in its own colour, pin to pin
+   COLOUR and TYPE: aluminium ground, black ink, wires in the usual hues (red power, black ground); Geist
+   LAYOUT: title, the big drawing, then the pin table, then where the pins are and the checks before power-on */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5d6168,#9aa0a8);
+ --panel:light-dark(#f6f6f7,#1d1f22);--line:light-dark(#cfd2d6,#30333a);--acc:#ff4f00;--gnd:light-dark(#1b1b1b,#d9dce0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 10px;font-weight:600;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px;font-weight:600}
+.lead{color:var(--mute);max-width:68ch;margin:0}
+figure{margin:24px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(8px,2vw,20px)}
+figure svg{display:block;width:100%;height:auto}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;padding:0 6px}
+.wire-key{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 6px 0;font-size:14px}
+.wire-key span{display:inline-flex;align-items:center;gap:7px}
+.wire-key i{width:26px;height:5px;border-radius:3px;display:inline-block}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);padding-top:0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);border-bottom:1.5px solid var(--ink);padding:8px 10px 6px 0}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td b{font-weight:600;white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+ol,ul{margin:0;padding-left:22px}li{margin-bottom:10px}
+.warn{border-left:3px solid var(--acc);padding:2px 0 2px 14px;margin:18px 0 0}
+.alt{margin-top:28px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<div class="band">
+ <h1>Схема подключения стенда: Arduino Mega, датчик влажности DHT11 и 4 реле</h1>
+ <p class="lead">Одиннадцать проводов и макетная плата: она раздаёт один вывод 5V Mega и датчику, и реле. Номера выводов напечатаны прямо на плате Mega. Mega подключается к ноутбуку USB‑кабелем с квадратным разъёмом: по нему же идут питание и данные для сайта и MCP.</p>
+
+ <figure>
+  <svg viewBox="0 0 1000 610" role="img" aria-label="Arduino Mega даёт 5V и GND на полосы плюс и минус макетной платы; от них питаются DHT11 и блок реле. Вывод 2 идёт к DHT11 S, выводы 4–7 к IN1–IN4" font-family="Geist, system-ui, sans-serif">
+   <!-- Arduino Mega -->
+   <rect x="40" y="150" width="220" height="410" rx="10" fill="#00818a"/>
+   <rect x="22" y="180" width="46" height="56" rx="4" fill="#b8bcc2"/>
+   <rect x="28" y="490" width="34" height="48" rx="4" fill="#202226"/>
+   <rect x="96" y="360" width="80" height="80" rx="4" fill="#202226"/>
+   <text x="136" y="405" text-anchor="middle" font-size="12" fill="#c9cdd2">ATmega</text>
+   <text x="140" y="262" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff">Arduino</text>
+   <text x="140" y="282" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff">Mega 2560</text>
+   <text x="45" y="168" font-size="12" fill="currentColor">USB → ноутбук</text>
+   <g font-size="13" fill="#ffffff" text-anchor="end">
+    <text x="248" y="234">2</text><text x="248" y="304">5V</text><text x="248" y="334">GND</text>
+    <text x="248" y="404">4</text><text x="248" y="434">5</text><text x="248" y="464">6</text><text x="248" y="494">7</text>
+   </g>
+
+   <!-- breadboard power rails -->
+   <rect x="300" y="283" width="680" height="64" rx="6" fill="#f3f1ec" stroke="#cfcac0"/>
+   <line x1="310" y1="291" x2="970" y2="291" stroke="#d7263d" stroke-width="2"/>
+   <line x1="310" y1="339" x2="970" y2="339" stroke="#2a6fdb" stroke-width="2"/>
+   <g fill="#9b968c">
+    <circle cx="340" cy="300" r="2.2"/><circle cx="380" cy="300" r="2.2"/><circle cx="420" cy="300" r="2.2"/><circle cx="460" cy="300" r="2.2"/><circle cx="500" cy="300" r="2.2"/><circle cx="540" cy="300" r="2.2"/><circle cx="620" cy="300" r="2.2"/><circle cx="660" cy="300" r="2.2"/><circle cx="700" cy="300" r="2.2"/><circle cx="800" cy="300" r="2.2"/><circle cx="840" cy="300" r="2.2"/><circle cx="880" cy="300" r="2.2"/>
+    <circle cx="340" cy="330" r="2.2"/><circle cx="380" cy="330" r="2.2"/><circle cx="420" cy="330" r="2.2"/><circle cx="460" cy="330" r="2.2"/><circle cx="500" cy="330" r="2.2"/><circle cx="540" cy="330" r="2.2"/><circle cx="620" cy="330" r="2.2"/><circle cx="660" cy="330" r="2.2"/><circle cx="700" cy="330" r="2.2"/><circle cx="800" cy="330" r="2.2"/><circle cx="840" cy="330" r="2.2"/><circle cx="880" cy="330" r="2.2"/>
+   </g>
+   <text x="928" y="305" font-size="14" font-weight="600" fill="#d7263d">+ 5V</text>
+   <text x="928" y="335" font-size="14" font-weight="600" fill="#2a6fdb">− GND</text>
+   <text x="640" y="372" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">полосы питания макетной платы: каждая полоса соединена по всей длине</text>
+
+   <!-- DHT11 -->
+   <rect x="672" y="40" width="118" height="100" rx="6" fill="#1e1f22"/>
+   <rect x="690" y="50" width="82" height="70" rx="4" fill="#2a8bd6"/>
+   <g stroke="#1a5f96" stroke-width="2">
+    <line x1="698" y1="62" x2="764" y2="62"/><line x1="698" y1="74" x2="764" y2="74"/>
+    <line x1="698" y1="86" x2="764" y2="86"/><line x1="698" y1="98" x2="764" y2="98"/><line x1="698" y1="110" x2="764" y2="110"/>
+   </g>
+   <text x="810" y="78" font-size="15" font-weight="600" fill="currentColor">DHT11</text>
+   <text x="810" y="98" font-size="13" fill="currentColor" opacity=".7">влажность и</text>
+   <text x="810" y="114" font-size="13" fill="currentColor" opacity=".7">температура</text>
+   <g fill="#c9a227"><rect x="697" y="138" width="6" height="62"/><rect x="727" y="138" width="6" height="62"/><rect x="757" y="138" width="6" height="62"/></g>
+   <g font-size="13" fill="currentColor"><text x="686" y="168">S</text><text x="716" y="168">+</text><text x="746" y="168">−</text></g>
+
+   <!-- Relay module -->
+   <rect x="620" y="405" width="350" height="195" rx="8" fill="#1f4e9c"/>
+   <g fill="#2f6fd0" stroke="#173b78" stroke-width="2">
+    <rect x="730" y="415" width="150" height="40" rx="3"/><rect x="730" y="460" width="150" height="40" rx="3"/>
+    <rect x="730" y="505" width="150" height="40" rx="3"/><rect x="730" y="550" width="150" height="40" rx="3"/>
+   </g>
+   <g font-size="12" fill="#dfe8f7" text-anchor="middle">
+    <text x="805" y="439">реле 1</text><text x="805" y="484">реле 2</text><text x="805" y="529">реле 3</text><text x="805" y="574">реле 4</text>
+   </g>
+   <g fill="#2a9d4b"><rect x="892" y="415" width="64" height="40" rx="3"/><rect x="892" y="460" width="64" height="40" rx="3"/>
+    <rect x="892" y="505" width="64" height="40" rx="3"/><rect x="892" y="550" width="64" height="40" rx="3"/></g>
+   <g font-size="13" fill="#f2f6fc"><text x="634" y="434">VCC</text><text x="634" y="464">GND</text><text x="634" y="494">IN1</text>
+    <text x="634" y="524">IN2</text><text x="634" y="554">IN3</text><text x="634" y="584">IN4</text></g>
+
+   <!-- wires -->
+   <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="260,300 340,300" stroke="#d7263d"/>
+    <polyline points="260,330 340,330" stroke="var(--gnd)"/>
+    <polyline points="260,230 700,230 700,200" stroke="#e6b400"/>
+    <polyline points="730,300 730,200" stroke="#d7263d"/>
+    <polyline points="760,330 760,200" stroke="var(--gnd)"/>
+    <polyline points="580,300 580,430 620,430" stroke="#d7263d"/>
+    <polyline points="560,330 560,460 620,460" stroke="var(--gnd)"/>
+    <polyline points="260,400 520,400 520,490 620,490" stroke="#2a6fdb"/>
+    <polyline points="260,430 500,430 500,520 620,520" stroke="#1f9d55"/>
+    <polyline points="260,460 480,460 480,550 620,550" stroke="#8e44ad"/>
+    <polyline points="260,490 460,490 460,580 620,580" stroke="#7a7f87"/>
+   </g>
+   <g fill="currentColor">
+    <circle cx="260" cy="230" r="5"/><circle cx="260" cy="300" r="5"/><circle cx="260" cy="330" r="5"/>
+    <circle cx="260" cy="400" r="5"/><circle cx="260" cy="430" r="5"/><circle cx="260" cy="460" r="5"/><circle cx="260" cy="490" r="5"/>
+    <circle cx="620" cy="430" r="5"/><circle cx="620" cy="460" r="5"/><circle cx="620" cy="490" r="5"/><circle cx="620" cy="520" r="5"/><circle cx="620" cy="550" r="5"/><circle cx="620" cy="580" r="5"/>
+   </g>
+   <g fill="#fff" stroke="currentColor" stroke-width="2">
+    <circle cx="340" cy="300" r="6"/><circle cx="340" cy="330" r="6"/><circle cx="730" cy="300" r="6"/><circle cx="760" cy="330" r="6"/><circle cx="580" cy="300" r="6"/><circle cx="560" cy="330" r="6"/>
+   </g>
+   <g font-size="12" fill="currentColor">
+    <text x="300" y="223">данные датчика</text>
+    <text x="290" y="393">реле 1–4</text>
+   </g>
+  </svg>
+  <figcaption>Один вывод 5V и один GND Mega идут на полосы «+» и «−» макетной платы. От полос берут питание и датчик, и блок реле. Белые кружки — гнёзда полос, куда втыкаются провода. Порядок выводов у DHT11 и у колодки реле на вашей плате может быть другим: подключайте по надписям.</figcaption>
+  <div class="wire-key">
+   <span><i style="background:#d7263d"></i>5 В</span>
+   <span><i style="background:var(--gnd)"></i>земля (GND)</span><span><i style="background:#e6b400"></i>данные DHT11</span>
+   <span><i style="background:#2a6fdb"></i><i style="background:#1f9d55;margin-left:-4px"></i><i style="background:#8e44ad;margin-left:-4px"></i><i style="background:#7a7f87;margin-left:-4px"></i>управление реле 1–4</span>
+  </div>
+ </figure>
+</div>
+
+<div class="band cols">
+ <section>
+  <h2>Куда какой провод</h2>
+  <table class="stack">
+   <thead><tr><th>Откуда</th><th>Куда</th><th>Зачем</th></tr></thead>
+   <tbody>
+    <tr><td><span class="sw" style="background:#d7263d"></span><b>5V</b> Mega</td><td>полоса <b>+</b> макетки</td><td>5 В на всю полосу</td></tr>
+    <tr><td><span class="sw" style="background:var(--gnd)"></span><b>GND</b> Mega</td><td>полоса <b>−</b> макетки</td><td>земля на всю полосу</td></tr>
+    <tr><td><span class="sw" style="background:#d7263d"></span>полоса <b>+</b></td><td>DHT11 <b>+</b> и реле <b>VCC</b></td><td>питание обоих</td></tr>
+    <tr><td><span class="sw" style="background:var(--gnd)"></span>полоса <b>−</b></td><td>DHT11 <b>−</b> и реле <b>GND</b></td><td>земля обоих</td></tr>
+    <tr><td><span class="sw" style="background:#e6b400"></span><b>2</b> Mega</td><td>DHT11 <b>S</b> (DATA, OUT)</td><td>влажность и температура</td></tr>
+    <tr><td><span class="sw" style="background:#2a6fdb"></span><b>4</b> Mega</td><td>реле <b>IN1</b></td><td>реле 1</td></tr>
+    <tr><td><span class="sw" style="background:#1f9d55"></span><b>5</b> Mega</td><td>реле <b>IN2</b></td><td>реле 2</td></tr>
+    <tr><td><span class="sw" style="background:#8e44ad"></span><b>6</b> Mega</td><td>реле <b>IN3</b></td><td>реле 3</td></tr>
+    <tr><td><span class="sw" style="background:#7a7f87"></span><b>7</b> Mega</td><td>реле <b>IN4</b></td><td>реле 4</td></tr>
+   </tbody>
+  </table>
+
+  <div class="alt">
+   <h2>Где эти выводы на Mega</h2>
+   <ul>
+    <li><b>2, 4, 5, 6, 7</b> — верхний ряд гнёзд с подписью <b>PWM</b>, цифры напечатаны рядом с каждым гнездом.</li>
+    <li><b>5V и GND</b> — нижний ряд с подписью <b>POWER</b>. Хватит одного 5V и одного GND: дальше питание раздаёт макетка.</li>
+    <li><b>Полосы питания</b> — два длинных ряда гнёзд по краю макетной платы, с красной (+) и синей (−) линией. Все гнёзда одной полосы соединены.</li>
+    <li>На длинных макетках полоса иногда разорвана посередине (видно по промежутку в линии). Тогда втыкайте все провода питания в одну половину.</li>
+   </ul>
+  </div>
+ </section>
+
+ <section>
+  <h2>Перед включением</h2>
+  <ol>
+   <li>У модуля DHT11 надписи на выводах бывают в разном порядке. Подключайте по надписям <b>S</b>, <b>+</b>, <b>−</b> на самой плате датчика, а не по их месту на рисунке.</li>
+   <li>Mega работает от 5 В, поэтому и датчик, и реле питаются от <b>5V</b>.</li>
+   <li>Все земли общие: GND датчика, GND реле и GND Mega соединены.</li>
+   <li>Реле на таком блоке включаются низким уровнем (IN = 0). Программа это учитывает. Если реле работают наоборот, в программе меняется одна строка.</li>
+   <li>Сначала проверьте всё без нагрузки: реле должны щёлкать и светить своими светодиодами.</li>
+   <li>Mega остаётся подключённой к ноутбуку: через этот кабель ноутбук получает влажность и включает реле, а сайт и MCP работают на ноутбуке.</li>
+  </ol>
+  <p class="warn"><b>230 В — только после проверки и вместе с тем, кто умеет работать с сетью.</b> Контакты реле (зелёные клеммы) рассчитаны на сеть, но на открытой макетке её не подключают. Для стенда хватит ламп или вентилятора на 5–12 В от отдельного блока питания.</p>
+ </section>
+</div>
+</body></html>

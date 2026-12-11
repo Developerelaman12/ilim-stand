@@ -1,0 +1,29 @@
+{
+  "devices": [
+    {"id": "light_living",  "name": "Свет в гостиной", "kind": "light",  "channel": 1,
+     "aliases": ["гостиная", "зал", "конок бөлмө", "конок бөлмөнүн жарыгы"]},
+    {"id": "light_kitchen", "name": "Свет на кухне",   "kind": "light",  "channel": 2,
+     "aliases": ["кухня", "ашкана", "ашкананын жарыгы"]},
+    {"id": "light_bedroom", "name": "Свет в спальне",  "kind": "light",  "channel": 3,
+     "aliases": ["спальня", "уктоочу бөлмө", "уктоочу бөлмөнүн жарыгы"]},
+    {"id": "light_yard",    "name": "Свет во дворе",   "kind": "light",  "channel": 4,
+     "aliases": ["двор", "короо", "короонун жарыгы"]},
+    {"id": "fan",           "name": "Вентилятор",      "kind": "fan",    "channel": 5,
+     "aliases": ["вентилятор", "желдеткич"]},
+    {"id": "socket",        "name": "Розетка",         "kind": "socket", "channel": 6,
+     "aliases": ["розетка"]},
+    {"id": "siren",         "name": "Сирена",          "kind": "siren",  "channel": 7,
+     "aliases": ["сигнализация", "сирена", "сигнал"]},
+    {"id": "door",          "name": "Замок двери",     "kind": "lock",   "channel": 8,
+     "aliases": ["дверь", "замок", "эшик", "кулпу"]}
+  ],
+  "scenes": {
+    "leave":   {"name": "Ухожу из дома",  "set": {"all": false, "door": true}},
+    "home":    {"name": "Я дома",         "set": {"door": false, "light_living": true, "light_kitchen": true}},
+    "night":   {"name": "Ночь",           "set": {"all": false, "door": true, "light_yard": true}},
+    "morning": {"name": "Утро",           "set": {"light_kitchen": true, "light_bedroom": true, "light_yard": false}},
+    "alarm":   {"name": "Тревога",        "set": {"siren": true, "light_living": true, "light_kitchen": true,
+                                                  "light_bedroom": true, "light_yard": true}},
+    "calm":    {"name": "Отбой тревоги",  "set": {"siren": false}}
+  }
+}

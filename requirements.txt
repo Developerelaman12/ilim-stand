@@ -1,0 +1,6 @@
+mcp>=2,<3
+starlette
+uvicorn
+httpx
+pyserial>=3.5
+paho-mqtt>=2

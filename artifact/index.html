@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стенд умного дома</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a working control panel for a school smart-home stand
+   IDEA the physical school stand: a shelf rack with lamps, actuators and the electronics wired up
+   PICTURE the stand itself: a wooden rack, three shelves of modules, relay LEDs showing each channel
+   COLOUR stone ground, black ink, warm lamp yellow #ffc43d for "on", brick #c8371e for alarm and lock
+   TYPE Schibsted Grotesk 700 + Schibsted Grotesk
+   LAYOUT laptop: title and sensor row across the top, house left (wide), switches and scenes right; phone: title, house, sensors, switches */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#efebe5);--mute:light-dark(#5d5852,#a59f97);--panel:light-dark(#fff,#221f1c);--line:light-dark(#cfcac2,#3a3531);--wall:light-dark(#2a2622,#d9d3ca);--room:light-dark(#d6d1c9,#2b2723);--sky:light-dark(#d9dde0,#101418);--lamp:#ffc43d;--glow:light-dark(#ffe9a8,#5a4612);--brick:#c8371e;--ok:light-dark(#1f7a4d,#4fc28a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:18px}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.sens{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:1 1 520px;max-width:640px}
+.sens div{background:var(--panel);padding:8px 12px}
+.sens b{display:block;font-size:22px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sens span{font-size:13px;color:var(--mute)}
+.sens .warn b{color:var(--brick)}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+.house{background:var(--sky);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.house svg{display:block;width:100%;height:auto}
+.mod{cursor:pointer}
+.mod .hit{fill:transparent;stroke:transparent;stroke-width:3}
+.mod:hover .hit{stroke:var(--lamp)}
+.mod:focus{outline:none}
+.mod:focus-visible .hit{stroke:var(--brick)}
+.plank text{font-size:13px;fill:#fff7ea}
+svg text{font:600 15px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--ink)}
+.blades{transform-box:fill-box;transform-origin:center}
+.spin .blades{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.beacon.on{animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.spin .blades,.beacon.on{animation:none}}
+.hint{font-size:13px;color:var(--mute);padding:8px 14px;border-top:1px solid var(--line);background:var(--panel)}
+.side{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h2{font-size:17px;margin:0 0 8px}
+.dev{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.dev:first-of-type{border-top:0}
+.dev small{display:block;color:var(--mute);font-size:13px}
+.sw{appearance:none;width:52px;height:30px;border-radius:30px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0004;transition:left .2s}
+.sw[aria-checked=true]{background:var(--ok)}
+.sw.lock[aria-checked=true],.sw.siren[aria-checked=true]{background:var(--brick)}
+.sw[aria-checked=true]::after{left:25px}
+.sw:focus-visible,.btn:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px inherit;font-family:inherit;padding:8px 12px;cursor:pointer;text-align:left}
+.btn:hover{border-color:var(--ink)}
+.btn.alarm{border-color:var(--brick);color:var(--brick)}
+.row{display:flex;gap:8px;margin-top:10px}
+.row .btn{flex:1;text-align:center}
+.log{list-style:none;margin:0;padding:0;font-size:14px;max-height:220px;overflow:auto}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:5px 0;border-top:1px solid var(--line)}
+.log li:first-child{border-top:0}
+.log time{color:var(--mute);font-variant-numeric:tabular-nums}
+.alarmbar{display:none;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--brick);color:#fff;font-weight:600}
+.alarmbar.show{display:block}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+@media (min-width:861px){.house{position:sticky;top:12px}}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.sens{max-width:none}}
+@media (max-width:600px){.sens{grid-template-columns:repeat(3,minmax(0,1fr))}.sens b{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Стенд умного дома</h1>
+      <p class="sub">Три полки: свет, исполнители, электроника. Нажмите на модуль или переключите его справа.</p>
+    </div>
+    <div class="sens" id="sens"></div>
+  </div>
+  <div class="alarmbar" id="alarmbar">Тревога: сирена включена. Сценарий «Отбой тревоги» выключит её.</div>
+  <div class="main">
+    <div class="house">
+      <svg id="house" viewBox="0 0 800 474" role="img" aria-label="Стенд умного дома: стеллаж с тремя полками модулей">
+        <defs>
+          <radialGradient id="halo"><stop offset="0" stop-color="var(--lamp)" stop-opacity=".75"/><stop offset="1" stop-color="var(--lamp)" stop-opacity="0"/></radialGradient>
+          <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a06a3c"/><stop offset="1" stop-color="#7a4b26"/></linearGradient>
+          <linearGradient id="post" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a32"/><stop offset="1" stop-color="#6b4220"/></linearGradient>
+        </defs>
+        <rect x="70" y="30" width="660" height="396" fill="var(--room)"/>
+        <rect x="56" y="22" width="18" height="440" fill="url(#post)"/><rect x="726" y="22" width="18" height="440" fill="url(#post)"/>
+        <rect x="46" y="458" width="38" height="10" rx="3" fill="#5a381c"/><rect x="716" y="458" width="38" height="10" rx="3" fill="#5a381c"/>
+        <rect x="56" y="22" width="688" height="16" fill="url(#wood)"/>
+        <g id="wires" fill="none" stroke="var(--mute)" stroke-width="1.6" opacity=".55"></g>
+        <g id="mods"></g>
+        <g id="planks"></g>
+        <text x="96" y="450" id="tempTag"></text>
+      </svg>
+      <div class="hint">Нажмите на модуль на полке или на канал реле, чтобы его переключить. Клавиатура: Tab и Enter.</div>
+    </div>
+    <div class="side">
+      <div class="card"><h2>Устройства</h2><div id="devs"></div></div>
+      <div class="card">
+        <h2>Сценарии</h2>
+        <div class="scenes" id="scenes"></div>
+        <div class="row"><button class="btn" id="undo" type="button">Отменить</button><button class="btn" id="reset" type="button">Всё выключить</button></div>
+      </div>
+      <div class="card"><h2>Журнал</h2><ul class="log" id="log"></ul></div>
+    </div>
+  </div>
+  <p class="note">Это симулятор: настоящей платы за пультом нет, значения датчиков придуманы и реагируют на устройства (вентилятор охлаждает, лампы добавляют света). Состояние запоминается только в этом браузере.</p>
+</div></div>
+<script>
+{
+const DEVICES = [
+  {id:"light_living", name:"Свет в гостиной", kind:"light"},
+  {id:"light_kitchen", name:"Свет на кухне", kind:"light"},
+  {id:"light_bedroom", name:"Свет в спальне", kind:"light"},
+  {id:"light_yard", name:"Свет во дворе", kind:"light"},
+  {id:"fan", name:"Вентилятор", kind:"fan"},
+  {id:"socket", name:"Розетка", kind:"socket"},
+  {id:"siren", name:"Сирена", kind:"siren"},
+  {id:"door", name:"Замок двери", kind:"lock"}
+];
+const BULK = ["light","fan","socket"];
+const SCENES = [
+  {id:"leave", name:"Ухожу из дома", set:{all:false, door:true}},
+  {id:"home", name:"Я дома", set:{door:false, light_living:true, light_kitchen:true}},
+  {id:"night", name:"Ночь", set:{all:false, door:true, light_yard:true}},
+  {id:"morning", name:"Утро", set:{light_kitchen:true, light_bedroom:true, light_yard:false}},
+  {id:"alarm", name:"Тревога", set:{siren:true, light_living:true, light_kitchen:true, light_bedroom:true, light_yard:true}},
+  {id:"calm", name:"Отбой тревоги", set:{siren:false}}
+];
+const KEY = "smart-stand-v1";
+const byId = Object.fromEntries(DEVICES.map(d => [d.id, d]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const now = () => new Date();
+const hm = d => d.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+const sample = (() => { const t = Date.now(); return [
+  {t:new Date(t-540000), text:"Сценарий «Утро»: включено 2"},
+  {t:new Date(t-300000), text:"Вентилятор включён"},
+  {t:new Date(t-60000), text:"Сценарий «Я дома»: дверь открыта, свет в гостиной и на кухне"}
+]; })();
+let on = {light_living:true, light_kitchen:true, light_bedroom:false, light_yard:false, fan:true, socket:false, siren:false, door:false};
+let log = sample.slice().reverse();
+let undoStack = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (saved && saved.on) { on = Object.assign(on, saved.on); log = (saved.log || []).map(e => ({t:new Date(e.t), text:e.text})); }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({on, log:log.slice(0,20)})); } catch (e) {} };
+
+function note(text){ log.unshift({t:now(), text}); log = log.slice(0,20); }
+function apply(changes, label){
+  const diff = Object.entries(changes).filter(([k,v]) => on[k] !== v);
+  if (!diff.length) { note(label + ": без изменений"); render(); return; }
+  undoStack.push(Object.assign({}, on)); undoStack = undoStack.slice(-20);
+  for (const [k,v] of diff) on[k] = v;
+  note(label);
+  save(); render();
+}
+function word(d, v){ if (d.kind === "lock") return v ? "закрыт" : "открыт"; return v ? "включён" : "выключен"; }
+function targets(name, v){ return name === "all" ? DEVICES.filter(d => BULK.includes(d.kind) || (!v && d.kind === "siren")).map(d => d.id) : [name]; }
+function scene(s){
+  const ch = {};
+  const steps = Object.entries(s.set).sort(([a],[b]) => (a === "all" ? 0 : 1) - (b === "all" ? 0 : 1));
+  for (const [k,v] of steps) for (const id of targets(k, v)) ch[id] = v;
+  const n = Object.entries(ch).filter(([k,v]) => on[k] !== v).length;
+  apply(ch, "Сценарий «" + s.name + "»: изменено " + n);
+}
+
+
+const SHELF = [{y:38, h:112}, {y:166, h:114}, {y:296, h:114}];   // inner areas; planks under each
+const PLANKS = [{y:150, labels:[[150,"Гостиная"],[290,"Кухня"],[430,"Спальня"],[570,"Двор"]]},
+                {y:280, labels:[[150,"Вентилятор"],[310,"Розетка"],[470,"Сирена"],[620,"Замок двери"]]},
+                {y:410, labels:[[150,"ESP32"],[410,"Реле, 8 каналов"],[650,"DHT22"]]}];
+const LAMPS = [["light_living",150],["light_kitchen",290],["light_bedroom",430],["light_yard",570]];
+function buildStand(){
+  let m = "";
+  for (const [id, x] of LAMPS) m += `<g class="mod" data-dev="${id}" tabindex="0" role="button" aria-label="${byId[id].name}">
+    <rect class="hit" x="${x-52}" y="42" width="104" height="104" rx="8"/>
+    <circle class="glow" cx="${x}" cy="84" r="58" fill="url(#halo)" opacity="0"/>
+    <line x1="${x}" y1="38" x2="${x}" y2="56" stroke="var(--wall)" stroke-width="2"/>
+    <path d="M${x-14} 56 h28 l6 12 h-40z" fill="var(--wall)"/>
+    <circle class="bulb" cx="${x}" cy="86" r="18" fill="var(--panel)" stroke="var(--wall)" stroke-width="2"/>
+    <rect x="${x-26}" y="128" width="52" height="22" rx="4" fill="var(--wall)"/><circle class="dot" cx="${x+16}" cy="139" r="4" fill="var(--room)"/></g>`;
+  m += `<g class="mod" data-dev="fan" id="fanG" tabindex="0" role="button" aria-label="Вентилятор">
+    <rect class="hit" x="94" y="170" width="112" height="108" rx="8"/>
+    <rect x="138" y="252" width="24" height="28" fill="var(--wall)"/><rect x="118" y="272" width="64" height="8" rx="3" fill="var(--wall)"/>
+    <circle cx="150" cy="216" r="40" fill="var(--panel)" stroke="var(--wall)" stroke-width="3"/>
+    <g class="blades"><path d="M150 216 q-7 -32 0 -34 q7 2 0 34z M150 216 q32 -7 34 0 q-2 7 -34 0z M150 216 q7 32 0 34 q-7 -2 0 -34z M150 216 q-32 7 -34 0 q2 -7 34 0z" fill="var(--wall)"/></g>
+    <circle cx="150" cy="216" r="6" fill="var(--brick)"/></g>`;
+  m += `<g class="mod" data-dev="socket" tabindex="0" role="button" aria-label="Розетка">
+    <rect class="hit" x="250" y="170" width="120" height="108" rx="8"/>
+    <rect x="262" y="214" width="44" height="58" rx="6" fill="var(--panel)" stroke="var(--wall)" stroke-width="2"/>
+    <circle cx="276" cy="243" r="3.5" fill="var(--wall)"/><circle cx="292" cy="243" r="3.5" fill="var(--wall)"/>
+    <path d="M306 243 C330 243 330 266 344 266" stroke="var(--wall)" stroke-width="3" fill="none"/>
+    <circle class="glow" cx="346" cy="220" r="34" fill="url(#halo)" opacity="0"/>
+    <line x1="346" y1="276" x2="346" y2="226" stroke="var(--wall)" stroke-width="3"/><rect x="332" y="272" width="28" height="6" rx="2" fill="var(--wall)"/>
+    <path d="M330 226 h32 l-7 -16 h-18z" fill="var(--wall)"/><circle class="bulb" cx="346" cy="229" r="5" fill="var(--room)"/></g>`;
+  m += `<g class="mod" data-dev="siren" tabindex="0" role="button" aria-label="Сирена">
+    <rect class="hit" x="420" y="170" width="100" height="108" rx="8"/>
+    <rect x="446" y="250" width="48" height="28" rx="4" fill="var(--wall)"/>
+    <g class="beacon" id="beacon"><path d="M450 250 v-34 a20 20 0 0 1 40 0 v34z" fill="var(--brick)" id="beaconLamp" opacity=".35"/></g>
+    <rect x="462" y="206" width="5" height="34" rx="2" fill="#fff" opacity=".45"/></g>`;
+  m += `<g class="mod" data-dev="door" tabindex="0" role="button" aria-label="Замок двери">
+    <rect class="hit" x="566" y="170" width="112" height="108" rx="8"/>
+    <rect x="584" y="182" width="62" height="98" fill="var(--wall)"/>
+    <polygon id="doorLeaf" points="590,188 640,188 640,280 590,280" fill="#8d5a33"/>
+    <circle cx="632" cy="234" r="3" fill="#e8c27a"/>
+    <g id="lockIcon" transform="translate(652,214)"><path id="shackle" fill="none" stroke="var(--ink)" stroke-width="3"/><rect x="0" y="10" width="22" height="18" rx="3"/></g></g>`;
+  // electronics shelf
+  m += `<g><rect x="96" y="336" width="108" height="66" rx="5" fill="#1d3b6e"/><rect x="122" y="350" width="56" height="34" rx="2" fill="#c7cdd6"/><text x="150" y="372" text-anchor="middle" style="font-size:12px;fill:#1d3b6e">ESP32</text>
+    ${Array.from({length:9}, (_, i) => `<rect x="${102+i*11}" y="394" width="5" height="8" fill="#d8b35a"/>`).join("")}</g>`;
+  m += `<rect x="252" y="322" width="318" height="80" rx="5" fill="#2f5d8a"/>`;
+  DEVICES.forEach((d, i) => { const x = 262 + i*38;
+    m += `<g class="mod" data-dev="${d.id}" tabindex="0" role="button" aria-label="Реле, канал ${i+1}: ${d.name}">
+      <rect class="hit" x="${x-2}" y="326" width="36" height="72" rx="4"/>
+      <rect x="${x+2}" y="336" width="28" height="30" rx="3" fill="#1b2633"/>
+      <circle class="led" id="led-${d.id}" cx="${x+16}" cy="378" r="6" fill="#3a4450"/>
+      <text x="${x+16}" y="${394}" text-anchor="middle" style="font-size:12px;fill:#fff">${i+1}</text></g>`; });
+  m += `<g><rect x="616" y="330" width="56" height="70" rx="6" fill="#e8ecef" stroke="var(--wall)"/>
+    ${Array.from({length:6}, (_, i) => `<rect x="624" y="${340+i*8}" width="40" height="4" rx="2" fill="#9aa5ae"/>`).join("")}
+    <text x="644" y="396" text-anchor="middle" id="dhtVal" style="font-size:12px;fill:#1b2633"></text></g>`;
+  $("mods").innerHTML = m;
+  $("planks").innerHTML = PLANKS.map(p => `<g class="plank"><rect x="56" y="${p.y}" width="688" height="16" fill="url(#wood)"/>${p.labels.map(([x, t]) => `<text x="${x}" y="${p.y+12.5}" text-anchor="middle">${t}</text>`).join("")}</g>`).join("");
+  // wires from the relay up to the modules
+  const tops = {light_living:150, light_kitchen:290, light_bedroom:430, light_yard:570, fan:150, socket:284, siren:470, door:615};
+  $("wires").innerHTML = DEVICES.map((d, i) => { const x = 278 + i*38, tx = tops[d.id], ty = d.kind === "light" ? 128 : 250;
+    return `<path d="M${x} 322 C${x} ${ty+60} ${tx} ${ty+70} ${tx} ${ty}"/>`; }).join("") + `<path d="M204 368 H252"/><path d="M570 362 H616"/>`;
+}
+let tick = 0;
+function sensors(){
+  const t = Date.now()/1000, lights = DEVICES.filter(d => d.kind === "light" && on[d.id]).length;
+  const hour = now().getHours() + now().getMinutes()/60;
+  const day = Math.max(0, Math.sin(Math.PI * (hour - 6) / 14));
+  return {
+    temp: (24 + 1.4*Math.sin(t/900) - (on.fan ? 1.3 : 0)).toFixed(1),
+    hum: Math.round(32 + 4*Math.sin(t/1300 + 1)),
+    motion: on.door === false && (Math.floor(t/7) % 3 === 0),
+    gas: Math.round(110 + 15*Math.sin(t/200)),
+    light: Math.round(60 + 700*day + 180*lights)
+  };
+}
+function renderSensors(){
+  const s = sensors();
+  const cells = [
+    ["Температура", s.temp + " °C", false],
+    ["Влажность", s.hum + " %", false],
+    ["Движение", s.motion ? "есть" : "нет", false],
+    ["Газ", s.gas + " ppm", s.gas > 300],
+    ["Свет", s.light + " лк", false]
+  ];
+  $("sens").innerHTML = cells.map(([l,v,w]) => `<div class="${w?"warn":""}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+  $("tempTag").textContent = "";
+  $("dhtVal").textContent = s.temp + "°";
+}
+function render(){
+  document.querySelectorAll(".mod[data-dev]").forEach(g => {
+    const v = !!on[g.dataset.dev];
+    g.setAttribute("aria-pressed", v ? "true" : "false");
+    g.querySelectorAll(".bulb").forEach(c => c.setAttribute("fill", v ? "var(--lamp)" : (c.getAttribute("r") > 8 ? "var(--panel)" : "var(--room)")));
+    g.querySelectorAll(".glow").forEach(c => c.setAttribute("opacity", v ? "1" : "0"));
+    g.querySelectorAll(".dot").forEach(c => c.setAttribute("fill", v ? "var(--ok)" : "var(--room)"));
+  });
+  for (const d of DEVICES) $("led-" + d.id).setAttribute("fill", on[d.id] ? (d.kind === "lock" || d.kind === "siren" ? "#ff5a3c" : "#4fe08a") : "#3a4450");
+  $("fanG").classList.toggle("spin", on.fan);
+  $("shackle").setAttribute("d", on.door ? "M4 10 v-4 a7 7 0 0 1 14 0 v4" : "M4 10 v-4 a7 7 0 0 1 14 0 v-6");
+  $("lockIcon").querySelector("rect").setAttribute("fill", on.door ? "var(--brick)" : "var(--ok)");
+  $("doorLeaf").setAttribute("points", on.door ? "590,188 640,188 640,280 590,280" : "590,188 616,196 616,272 590,280");
+  $("beacon").classList.toggle("on", on.siren);
+  $("beaconLamp").setAttribute("opacity", on.siren ? "1" : ".35");
+  $("alarmbar").classList.toggle("show", on.siren);
+  $("devs").innerHTML = DEVICES.map(d => `<div class="dev"><div>${esc(d.name)}<small>${esc(word(d, on[d.id]))}</small></div><button type="button" role="switch" class="sw ${d.kind==="lock"?"lock":""} ${d.kind==="siren"?"siren":""}" id="sw-${d.id}" data-dev="${d.id}" aria-checked="${on[d.id]}" aria-label="${esc(d.name)}"></button></div>`).join("");
+  $("scenes").innerHTML = SCENES.map(s => `<button type="button" class="btn ${s.id==="alarm"?"alarm":""}" id="sc-${s.id}" data-scene="${s.id}">${esc(s.name)}</button>`).join("");
+  $("log").innerHTML = log.length ? log.map(e => `<li><time>${esc(hm(e.t))}</time><span>${esc(e.text)}</span></li>`).join("") : `<li><time></time><span>Пока ничего не переключали.</span></li>`;
+  $("undo").disabled = !undoStack.length;
+  renderSensors();
+}
+
+document.addEventListener("click", e => {
+  const sw = e.target.closest(".sw"); if (sw) { const id = sw.dataset.dev, d = byId[id], v = !on[id]; apply({[id]:v}, d.name + ": " + word(d, v)); return; }
+  const sc = e.target.closest("[data-scene]"); if (sc) { scene(SCENES.find(s => s.id === sc.dataset.scene)); return; }
+  const room = e.target.closest(".mod[data-dev]"); if (room) { const id = room.dataset.dev, d = byId[id], v = !on[id]; apply({[id]:v}, d.name + ": " + word(d, v)); }
+});
+document.addEventListener("keydown", e => {
+  const room = e.target.closest && e.target.closest(".mod[data-dev]");
+  if (room && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); room.dispatchEvent(new MouseEvent("click", {bubbles:true})); }
+});
+$("undo").addEventListener("click", () => { const prev = undoStack.pop(); if (!prev) return; on = prev; note("Отменено последнее действие"); save(); render(); });
+$("reset").addEventListener("click", () => { const ch = {}; for (const d of DEVICES) if (d.kind !== "lock") ch[d.id] = false; apply(ch, "Всё выключено"); });
+buildStand();
+render();
+const timer = setInterval(renderSensors, 2000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# пароли, ключи и токены: в репозиторий не попадают
+mqtt.env
+.env
+*.env
+!.env.example
+secrets.h
+api_keys.json
+api_keys.json.tmp
+
+# окружение и рабочие файлы
+.venv/
+venv/
+__pycache__/
+*.pyc
+sim_state.json
+*.zip

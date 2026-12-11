@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Стенд умного дома</title>
+<style>
+:root{--bg:#f3f0e8;--card:#fffdf9;--soft:#f6f2e9;--ink:#211e19;--mute:#756d61;--line:#e4decf;
+ --acc:#2a7a69;--acc-ink:#fff;--acc-soft:#e3f0ec;--blue:#2c6cb0;--amber:#b9741f;--warn:#bb5226;--warn-soft:#f8e6dc;
+ --code:#f1ede3;--shadow:0 1px 2px rgba(60,50,30,.05),0 8px 24px rgba(60,50,30,.06)}
+@media(prefers-color-scheme:dark){:root{--bg:#161512;--card:#1f1e1a;--soft:#262520;--ink:#ece7dc;--mute:#9b9385;--line:#35332c;
+ --acc:#4fb39d;--acc-ink:#0f1f1b;--acc-soft:#1d332e;--blue:#6ea8e2;--amber:#e0a04e;--warn:#e98759;--warn-soft:#3a251c;
+ --code:#12110f;--shadow:0 1px 2px rgba(0,0,0,.3)}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.mark{width:44px;height:44px;border-radius:13px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;flex:none}
+.mark svg{width:24px;height:24px}
+h1{font-size:24px;line-height:1.2;margin:0;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:14px}
+.pill{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
+.pill.ok .dot{background:var(--acc);box-shadow:0 0 0 4px var(--acc-soft)}
+.pill.bad{color:var(--warn);border-color:var(--warn)}.pill.bad .dot{background:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.wide{grid-column:1/-1}
+.label{color:var(--mute);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+h2{font-size:18px;margin:0}
+.big{font-size:60px;font-weight:680;font-variant-numeric:tabular-nums;line-height:1.05;margin:8px 0 4px;letter-spacing:-.02em}
+.big small{font-size:24px;color:var(--mute);font-weight:500;letter-spacing:0}
+.stale .big{color:var(--mute)}
+.hint{font-size:14px;color:var(--mute)}.hint.warn{color:var(--warn)}
+.bar{height:8px;border-radius:4px;background:var(--soft);margin-top:14px;position:relative}
+.bar b{position:absolute;top:0;bottom:0;background:var(--acc-soft);border-radius:4px}
+.bar i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--ink);transition:left .6s;margin-left:-2px}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+canvas{width:100%;height:190px;display:block}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--blue)}
+.legend .t::before{background:var(--amber)}
+.relays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.relay{display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:16px;padding:14px 16px;font:inherit;cursor:pointer;min-height:76px;transition:background .2s,border-color .2s,transform .08s}
+.relay:active{transform:scale(.985)}
+.relay .ico{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--mute);display:grid;place-items:center;flex:none;transition:.2s}
+.relay .ico svg{width:22px;height:22px}
+.relay .txt{flex:1;min-width:0}.relay .n{font-weight:620;overflow-wrap:anywhere}.relay .s{font-size:13px;color:var(--mute)}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.relay.on{background:var(--acc-soft);border-color:var(--acc)}
+.relay.on .ico{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.relay.on .s{color:var(--acc)}.relay.on .sw{background:var(--acc)}.relay.on .sw::after{left:21px}
+.relay:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);align-items:center}
+.chips .label{margin-right:4px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}
+.btn:hover{border-color:var(--mute)}.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.btn.danger{color:var(--warn)}
+.steps{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;counter-reset:s}
+.step{position:relative;padding-left:44px;min-width:0}
+.step::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:-2px;width:30px;height:30px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:14px}
+.step h3{font-size:16px;margin:0 0 6px}.step p{margin:0 0 10px;color:var(--mute);font-size:14.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text]{flex:1;min-width:160px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 12px;font:inherit;min-height:40px}
+.keys{display:grid;gap:8px;margin-bottom:12px}
+.key{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft);font-size:14px}
+.key .nm{font-weight:620}.key .meta{color:var(--mute);flex:1;min-width:150px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.fresh{border:1px solid var(--acc);background:var(--acc-soft);border-radius:14px;padding:14px;margin-bottom:12px}
+.fresh b{display:block;margin-bottom:4px}.fresh .hint{color:var(--ink);opacity:.8}
+.copyrow{display:flex;gap:8px;align-items:center;margin-top:8px;min-width:0}
+.copyrow code{flex:1;min-width:0;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:9px 11px;overflow-x:auto;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--soft);flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--mute);font:inherit;font-size:14px;padding:7px 13px;border-radius:999px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+pre{margin:10px 0 0;background:var(--code);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto;line-height:1.5}
+.note{font-size:13.5px;color:var(--mute);margin-top:8px}.note.warn{color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:4px}
+td{padding:7px 10px 7px 0;border-top:1px solid var(--line);vertical-align:top}td:first-child{white-space:nowrap}
+.foot{color:var(--mute);font-size:13px;margin-top:18px;text-align:center}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.relays{grid-template-columns:minmax(0,1fr)}.card{padding:16px}td:first-child{white-space:normal}.big{font-size:50px}.pill{margin-left:0}.step{padding-left:0}.step::before{position:static;margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<header>
+ <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></div>
+ <div><h1>Стенд умного дома</h1><div class="sub">датчик влажности и 4 реле</div></div>
+ <div class="pill" id="pill" role="status"><span class="dot"></span><span id="status">подключаюсь…</span></div>
+</header>
+
+<div class="grid" id="grid">
+ <section class="card"><div class="label">Влажность</div>
+  <div class="big"><span id="hum">—</span><small> %</small></div>
+  <div class="hint" id="humHint">&nbsp;</div>
+  <div class="bar"><b style="left:30%;width:30%"></b><i id="humBar" style="left:0"></i></div>
+  <div class="scale"><span>0</span><span>норма 30–60 %</span><span>100</span></div></section>
+ <section class="card"><div class="label">Температура</div>
+  <div class="big"><span id="temp">—</span><small> °C</small></div>
+  <div class="hint" id="tempHint">&nbsp;</div>
+  <div class="bar"><b style="left:32%;width:36%"></b><i id="tempBar" style="left:0"></i></div>
+  <div class="scale"><span>10</span><span>комфорт 18–27 °C</span><span>35</span></div></section>
+
+ <section class="card wide"><div class="head"><div class="label">Последний час</div>
+  <div class="legend"><span>влажность, %</span><span class="t">температура, °C</span></div></div>
+  <canvas id="chart" role="img" aria-label="График влажности и температуры за последний час"></canvas></section>
+
+ <section class="card wide"><div class="head"><h2>Реле</h2>
+  <button class="btn" id="allOff" type="button">Выключить всё</button></div>
+  <div class="relays" id="relays"></div>
+  <div class="chips" id="scenes" hidden><span class="label">Сценарии</span></div></section>
+
+ <section class="card wide" id="ai"><div class="head"><h2>Подключить ИИ</h2></div>
+  <p class="hint" style="margin:-6px 0 18px">Илим-бот, Claude или другой ИИ может читать датчик и переключать реле через этот сайт. Ему нужны две вещи: адрес и ключ.</p>
+  <div class="steps">
+   <div class="step"><h3>Создайте ключ</h3>
+    <p>У каждого ИИ свой ключ: если один утечёт, удалите его, остальные продолжат работать.</p>
+    <div id="fresh"></div>
+    <div class="keys" id="keys"></div>
+    <form class="row" id="keyForm"><input type="text" id="keyName" maxlength="40" placeholder="Для кого ключ, например: Илим-бот" aria-label="Название ключа">
+     <button class="btn main" type="submit" id="keyBtn">Создать ключ</button></form>
+    <div class="note" id="keyNote"></div></div>
+   <div class="step"><h3>Выберите, где работает ИИ</h3>
+    <p>От этого зависит адрес, по которому он достанет до сайта.</p>
+    <div class="seg" id="where"></div>
+    <div class="copyrow"><code id="addr"></code><button class="btn" type="button" data-copy="addr">Скопировать</button></div>
+    <div class="note" id="addrNote"></div></div>
+   <div class="step"><h3>Вставьте настройки в ИИ</h3>
+    <p>Готовый текст с вашим адресом. Ключ подставляется сразу после создания.</p>
+    <div class="seg" id="kind"></div>
+    <pre id="snippet"></pre>
+    <div class="row" style="margin-top:8px"><button class="btn" type="button" data-copy="snippet">Скопировать</button></div>
+    <div class="note" id="kindNote"></div></div>
+   <div class="step"><h3>Что сможет ИИ</h3>
+    <table><tbody>
+     <tr><td><code>stand_status</code></td><td>узнать, что включено, и показания датчика</td></tr>
+     <tr><td><code>stand_climate</code></td><td>влажность и температура словами: сухо, норма, влажно</td></tr>
+     <tr><td><code>stand_set</code></td><td>включить или выключить реле по названию или номеру</td></tr>
+     <tr><td><code>stand_scene</code></td><td>запустить сценарий, например «Ухожу из дома»</td></tr>
+    </tbody></table></div>
+  </div></section>
+</div>
+<div class="foot" id="foot"></div>
+</main><script>
+{
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const ICON={light:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+ fan:'<circle cx="12" cy="12" r="2"/><path d="M12 10c-1.5-3.5-.5-7 2-7s3 4-.5 7.2M13.8 13c3.8.5 6.3 3 5 5.2s-5-.8-6.3-4.2M10.2 13c-2.3 3-5.7 4-7 1.8s2.5-4.3 6.3-3.8"/>',
+ socket:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M9 10.5v3M15 10.5v3"/>',
+ other:'<path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>'};
+let names=["Реле 1","Реле 2","Реле 3","Реле 4"],kinds=[],ch=[0,0,0,0],busy=false,live=false,note="",noteUntil=0,scenesKey="";
+let hum=[],temp=[],SLOTS=120;
+
+// --- показания и реле ---
+const humHint=h=>h<30?["Сухо: ниже нормы",1]:h>60?["Влажно: выше нормы",1]:["Норма",0];
+const tempHint=t=>t<18?["Прохладно",1]:t>27?["Жарко",1]:["Комфортно",0];
+const pct=(v,lo,hi)=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100))+"%";
+function say(text){note=text;noteUntil=Date.now()+6000}
+function relays(){const box=$("relays");
+ if(box.dataset.k!==names.join("|")+kinds.join("|")){box.dataset.k=names.join("|")+kinds.join("|");box.textContent="";
+  names.forEach((n,i)=>{const b=el("button","relay");b.type="button";b.onclick=()=>toggle(i);
+   const ico=el("span","ico");ico.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[kinds[i]]||ICON.other)+'</svg>';
+   const t=el("span","txt");t.append(el("div","n",n),el("div","s"));b.append(ico,t,el("span","sw"));box.appendChild(b)})}
+ [...box.children].forEach((b,i)=>{b.classList.toggle("on",!!ch[i]);b.querySelector(".s").textContent="Реле "+(i+1)+" · "+(ch[i]?"включено":"выключено");
+  b.setAttribute("aria-pressed",ch[i]?"true":"false");b.disabled=busy||!live});
+ $("allOff").disabled=busy||!live||!ch.some(Boolean);
+ document.querySelectorAll("#scenes button").forEach(b=>b.disabled=busy||!live)}
+async function post(url){busy=true;relays();
+ try{const r=await fetch(url,{method:"POST",headers:{"X-Stand":"1"}}),d=await r.json().catch(()=>({}));
+  if(r.ok)show(d);else say(d.error||"команда не прошла")}
+ catch(e){say("нет связи с сайтом")}
+ busy=false;relays()}
+const toggle=i=>post("set?ch="+(i+1)+"&on="+(ch[i]?0:1));
+$("allOff").onclick=()=>post("set?"+ch.map((v,i)=>"ch="+(i+1)+"&on=0").join("&"));
+function scenes(list){const key=JSON.stringify(list||{});if(key===scenesKey)return;scenesKey=key;
+ const box=$("scenes");box.querySelectorAll("button").forEach(b=>b.remove());
+ Object.entries(list||{}).forEach(([id,name])=>{const b=el("button","btn",name);b.type="button";b.onclick=()=>post("scene?name="+encodeURIComponent(id));box.appendChild(b)});
+ box.hidden=!Object.keys(list||{}).length}
+const MODE={arduino:"плата подключена по USB",esp32:"плата подключена по Wi-Fi",mqtt:"плата на связи через MQTT",simulator:"симулятор: настоящей платы нет"};
+function show(d){
+ if(Array.isArray(d.names)&&d.names.length)names=d.names;if(Array.isArray(d.kinds))kinds=d.kinds;
+ ch=Array.isArray(d.ch)?d.ch:ch;live=true;scenes(d.scenes);
+ const ok=!!d.sensor_ok,have=typeof d.hum=="number"&&typeof d.temp=="number";
+ $("grid").classList.toggle("stale",!ok);
+ $("hum").textContent=have?Math.round(d.hum):"—";$("temp").textContent=have?d.temp.toFixed(1):"—";
+ if(have){const[h,hw]=humHint(d.hum),[t,tw]=tempHint(d.temp);$("humBar").style.left=pct(d.hum,0,100);$("tempBar").style.left=pct(d.temp,10,35);
+  $("humHint").textContent=ok?h:"последнее значение";$("humHint").className="hint"+(ok&&hw?" warn":"");
+  $("tempHint").textContent=ok?t:"последнее значение";$("tempHint").className="hint"+(ok&&tw?" warn":"")}
+ else{$("humHint").textContent="датчик не отвечает: проверьте его провода";$("humHint").className="hint warn";$("tempHint").textContent=" "}
+ let st=ok?"стенд на связи":"плата на связи, датчик молчит",cls=ok?"ok":"bad";
+ if(d.mode=="simulator"){st="симулятор: платы нет";cls=""}
+ status(st,cls);
+ const parts=[MODE[d.mode]||d.mode];
+ if(d.mqtt!=null)parts.push(d.mqtt?"мост в MQTT работает":"мост в MQTT не подключён");
+ const m=Math.floor((d.uptime_s||0)/60);parts.push("сайт работает "+(m<60?m+" мин":Math.floor(m/60)+" ч "+m%60+" мин"));
+ $("foot").textContent=parts.join(" · ");relays()}
+function status(text,cls){if(Date.now()<noteUntil){text=note;cls="bad"}$("pill").className="pill "+cls;$("status").textContent=text}
+async function poll(){
+ try{const r=await fetch("state",{cache:"no-store"}),d=await r.json().catch(()=>({}));
+  if(r.ok)show(d);else{live=false;relays();$("grid").classList.add("stale");status(r.status==502?"плата не отвечает: проверьте USB-кабель":"сайт ответил ошибкой","bad")}}
+ catch(e){live=false;relays();status("нет связи с сайтом","bad")}
+ setTimeout(poll,2000)}
+
+// --- график ---
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function draw(){const c=$("chart"),r=c.getBoundingClientRect(),k=window.devicePixelRatio||1;if(!r.width)return;
+ c.width=Math.round(r.width*k);c.height=Math.round(r.height*k);const x=c.getContext("2d");x.scale(k,k);
+ const W=r.width,H=r.height,L=30,R=34,T=8,B=22,w=W-L-R,h=H-T-B,mute=css("--mute"),line=css("--line");
+ x.font="12px system-ui,sans-serif";x.textBaseline="middle";
+ const hv=hum.filter(v=>v!=null),tv=temp.filter(v=>v!=null);
+ if(hv.length<2){x.fillStyle=mute;x.textAlign="center";x.fillText("График появится через минуту",W/2,H/2);return}
+ const hlo=Math.floor(Math.min(...hv,30)/10)*10-10,hhi=Math.ceil(Math.max(...hv,60)/10)*10+10;
+ const tlo=Math.floor(Math.min(...tv))-2,thi=Math.ceil(Math.max(...tv))+2;
+ const X=(i,n)=>L+(SLOTS-n+i)/(SLOTS-1)*w,yh=v=>T+h-(v-hlo)/(hhi-hlo)*h,yt=v=>T+h-(v-tlo)/(thi-tlo)*h;
+ x.fillStyle=css("--acc-soft");x.fillRect(L,yh(60),w,yh(30)-yh(60));
+ x.strokeStyle=line;x.lineWidth=1;x.textAlign="right";x.fillStyle=mute;
+ for(let g=hlo;g<=hhi;g+=(hhi-hlo)>60?20:10){x.beginPath();x.moveTo(L,Math.round(yh(g))+.5);x.lineTo(L+w,Math.round(yh(g))+.5);x.stroke();x.fillText(g,L-6,yh(g))}
+ x.textAlign="left";x.fillStyle=css("--amber");[tlo,(tlo+thi)/2,thi].forEach(g=>x.fillText(Math.round(g)+"°",L+w+6,yt(g)));
+ x.fillStyle=mute;x.textBaseline="alphabetic";x.fillText("час назад",L,H-4);x.textAlign="center";x.fillText("30 мин",L+w/2,H-4);x.textAlign="right";x.fillText("сейчас",L+w,H-4);
+ const path=(arr,y)=>{x.beginPath();let on=false,first=null,last=null;arr.forEach((v,i)=>{if(v==null){on=false;return}const px=X(i,arr.length);on?x.lineTo(px,y(v)):x.moveTo(px,y(v));on=true;if(first==null)first=px;last=px});return[first,last]};
+ const[f,l]=path(hum,yh);x.strokeStyle=css("--blue");x.lineWidth=2.5;x.lineJoin="round";x.stroke();
+ if(!hum.includes(null)){x.lineTo(l,T+h);x.lineTo(f,T+h);x.closePath();const g=x.createLinearGradient(0,T,0,T+h);g.addColorStop(0,css("--blue")+"40");g.addColorStop(1,css("--blue")+"00");x.fillStyle=g;x.fill()}
+ if(tv.length>1){path(temp,yt);x.strokeStyle=css("--amber");x.lineWidth=1.8;x.stroke()}}
+async function loadHist(){try{const d=await(await fetch("history",{cache:"no-store"})).json();hum=d.hum||[];temp=d.temp||[]}catch(e){}draw();setTimeout(loadHist,30000)}
+addEventListener("resize",draw);matchMedia("(prefers-color-scheme:dark)").addEventListener("change",draw);
+
+// --- подключить ИИ ---
+let urls={},canManage=false,freshKey="",where="lan",kind="mcp";
+const WHERE={local:"На этом компьютере",lan:"В домашней сети",public:"В интернете"};
+const KIND={mcp:"MCP: Claude и другие",livekit:"Бот на LiveKit",http:"Обычный HTTP API"};
+function seg(box,items,cur,pick,off){box.textContent="";Object.entries(items).forEach(([id,name])=>{const b=el("button",null,name);b.type="button";b.setAttribute("aria-pressed",id===cur?"true":"false");b.disabled=!!(off&&off(id));b.onclick=()=>pick(id);box.appendChild(b)})}
+const when=t=>t?new Date(t*1000).toLocaleString("ru",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+function connect(){
+ if(!urls[where])where=urls.lan?"lan":"local";
+ seg($("where"),WHERE,where,id=>{where=id;connect()});
+ const base=urls[where]||"",key=freshKey||"ВАШ_КЛЮЧ";
+ $("addr").textContent=base?base+(kind=="http"?"/api":"/mcp"):"адреса в интернете пока нет";
+ $("addrNote").className="note";
+ $("addrNote").textContent=where=="local"?"Работает только для программ на этом же компьютере."
+  :where=="lan"?"Работает для устройств в той же сети Wi-Fi, например для Raspberry Pi с ботом. Адрес изменится, если роутер выдаст компьютеру другой номер."
+  :base?"Этот адрес виден из интернета.":"Сейчас сайт виден только в домашней сети. Чтобы ИИ из интернета достал до него, сайту нужен адрес с https: туннель или сервер.";
+ seg($("kind"),KIND,kind,id=>{kind=id;connect()});
+ const u=base||"https://АДРЕС_САЙТА";
+ $("snippet").textContent=kind=="mcp"?JSON.stringify({mcpServers:{"smart-stand":{type:"http",url:u+"/mcp",headers:{Authorization:"Bearer "+key}}}},null,2)
+  :kind=="livekit"?'# в файле .env бота:\n#   STAND_API_KEY='+key+'\n\nimport os\nfrom livekit.agents import AgentSession, mcp\n\nsession = AgentSession(\n    # ...ваши stt, llm, tts...\n    mcp_servers=[\n        mcp.MCPServerHTTP(\n            url="'+u+'/mcp",\n            headers={"Authorization": "Bearer " + os.environ["STAND_API_KEY"]},\n        ),\n    ],\n)'
+  :'# что включено, влажность и температура\ncurl -H "Authorization: Bearer '+key+'" '+u+'/api/state\n\n# включить реле 2 (выключить: false; все сразу: /api/relay/all)\ncurl -X POST -H "Authorization: Bearer '+key+'" -H "Content-Type: application/json" \\\n     -d \'{"on": true}\' '+u+'/api/relay/2\n\n# сценарий\ncurl -X POST -H "Authorization: Bearer '+key+'" '+u+'/api/scene/leave';
+ $("kindNote").textContent=kind=="mcp"?"Этот текст кладётся в файл .mcp.json (Claude Code) или в настройки MCP-серверов другого клиента."
+  :kind=="livekit"?"Добавьте mcp_servers в то место кода бота, где создаётся AgentSession. Ключ держите в .env бота, не в коде."
+  :"Описание для ИИ в формате OpenAPI: "+u+"/api/openapi.json"}
+function keyList(list){const box=$("keys");box.textContent="";
+ (list||[]).forEach(k=>{const row=el("div","key");row.append(el("span","nm",k.name),el("code",null,k.prefix+"…"),
+   el("span","meta","создан "+when(k.created)+(k.last_used?" · работал "+when(k.last_used):" · ещё не использовался")));
+  const del=el("button","btn danger","Удалить");del.type="button";del.onclick=async()=>{if(!confirm("Удалить ключ «"+k.name+"»? ИИ с этим ключом потеряет доступ."))return;
+   await fetch("keys/"+k.id,{method:"DELETE",headers:{"X-Stand":"1"}});loadKeys()};
+  row.appendChild(del);box.appendChild(row)})}
+async function loadKeys(){
+ try{const d=await(await fetch("keys",{cache:"no-store"})).json();urls=d.urls||{};canManage=!!d.can_manage;keyList(d.keys)}catch(e){}
+ $("keyForm").hidden=!canManage;
+ if(!canManage){$("keyNote").className="note";$("keyNote").textContent="Ключи создаются и удаляются только на самом компьютере со стендом: откройте на нём "+(urls.local||"http://localhost:8080").replace("127.0.0.1","localhost")+"."}
+ connect()}
+$("keyForm").onsubmit=async e=>{e.preventDefault();$("keyBtn").disabled=true;const note=$("keyNote");note.className="note";note.textContent="";
+ try{const r=await fetch("keys",{method:"POST",headers:{"X-Stand":"1","Content-Type":"application/json"},body:JSON.stringify({name:$("keyName").value})}),d=await r.json();
+  if(!r.ok)throw new Error(d.error||"ключ не создан");
+  freshKey=d.key;$("keyName").value="";const box=$("fresh");box.textContent="";const f=el("div","fresh");
+  f.append(el("b",null,"Ключ «"+d.name+"» создан"),el("div","hint","Скопируйте его сейчас: сайт хранит только отпечаток и больше ключ не покажет."));
+  const row=el("div","copyrow"),code=el("code",null,d.key);code.id="freshKey";const b=el("button","btn main","Скопировать");b.type="button";b.dataset.copy="freshKey";row.append(code,b);
+  const test=el("div","note","Проверяю ключ…");f.append(row,test);box.appendChild(f);
+  try{const s=await fetch("api/state",{headers:{Authorization:"Bearer "+d.key}}),j=await s.json();
+   test.textContent=s.ok?"Проверено: с этим ключом ИИ видит стенд"+(typeof j.humidity_pct=="number"?" (влажность "+Math.round(j.humidity_pct)+" %).":"."):"Ключ принят, но стенд сейчас не отвечает: "+(j.error||"")}
+  catch(x){test.textContent=""}
+  loadKeys()}
+ catch(x){note.className="note warn";note.textContent=x.message}
+ $("keyBtn").disabled=false};
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const text=$(b.dataset.copy).textContent,old=b.textContent;
+ try{await navigator.clipboard.writeText(text)}
+ catch(x){const t=el("textarea");t.value=text;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(y){}t.remove()}
+ b.textContent="Скопировано";setTimeout(()=>b.textContent=old,1500)});
+
+relays();loadHist();poll();loadKeys();
+}
+</script></body></html>
