@@ -33,7 +33,7 @@
 #include <DHT.h>
 #include <time.h>
 
-#include "secrets.h"  // MQTT_HOST, MQTT_PORT, MQTT_USER, MQTT_PASSWORD
+#include "secrets.h"  // MQTT_HOST, MQTT_PORT, MQTT_USER, MQTT_PASSWORD, сети Wi-Fi (WIFI_NETWORKS)
 #include "certs.h"    // корневые сертификаты Let's Encrypt (ISRG Root X1, X2)
 #include "page.h"     // страница стенда
 
@@ -66,13 +66,25 @@ unsigned long readAt = 0, goodAt = 0, publishedAt = 0, historyAt = 0, mqttTryAt 
 String lastState;
 WiFiManager wm;
 
-// Wi-Fi: сохранённая сеть -> сеть из secrets.h -> портал Ilim-Stand. Плата при этом не стоит на месте:
-// реле, датчик и команды по USB работают всё время.
+// Wi-Fi: сохранённая сеть -> сети из secrets.h по очереди -> портал Ilim-Stand. Плата при этом не стоит
+// на месте: реле, датчик и команды по USB работают всё время.
+struct Net { const char *ssid; const char *pass; };
+#if defined(WIFI_NETWORKS)
+const Net NETS[] = { WIFI_NETWORKS };
+#elif defined(WIFI_SSID)
+const Net NETS[] = { {WIFI_SSID, WIFI_PASS} };
+#else
+const Net NETS[] = { {nullptr, nullptr} };
+#endif
+const int NET_COUNT = NETS[0].ssid ? sizeof(NETS) / sizeof(NETS[0]) : 0;
+int netIdx = 0;
 enum NetPhase { TRY_SAVED, TRY_DEFAULT, PORTAL, UP };
 NetPhase phase = TRY_SAVED;
 unsigned long phaseAt = 0;
+unsigned long lostAt = 0;                      // когда пропал Wi-Fi, к которому плата была подключена
 const unsigned long TRY_MS = 15000;            // столько ждём подключения к одной сети
-const unsigned long PORTAL_RETRY_MS = 600000;  // через 10 минут пустого портала пробуем сети заново
+const unsigned long LOST_MS = 60000;           // сеть пропала на минуту: пробуем остальные
+const unsigned long PORTAL_RETRY_MS = 180000;  // через 3 минуты пустого портала пробуем сети заново
 char line[32];
 uint8_t lineLen = 0;
 void startPhase(NetPhase p);
@@ -252,6 +264,9 @@ void publishState(bool force) {
   if (!force && s == lastState && millis() - publishedAt < HEARTBEAT_MS) return;
   lastState = s;
   publishedAt = millis();
+  // "online" повторяется с каждой публикацией: если его затёр кто-то другой (мост на ноутбуке отключился
+  // и брокер объявил "offline"), через минуту всё встанет на место
+  mqtt.publish(topic("availability").c_str(), "online", true);
   mqtt.publish(topic("state").c_str(), s.c_str(), true);
   if (sensorOk()) {
     mqtt.publish(topic("humidity").c_str(), num(hum).c_str(), true);
@@ -386,14 +401,14 @@ void startPhase(NetPhase p) {
     Serial.printf("wifi: trying saved %s\n", WiFi.SSID().c_str());
     WiFi.begin();
   } else if (p == TRY_DEFAULT) {
-#ifdef WIFI_SSID
-    Serial.printf("wifi: trying %s\n", WIFI_SSID);
+    if (netIdx >= NET_COUNT) {
+      netIdx = 0;
+      return startPhase(PORTAL);
+    }
+    Serial.printf("wifi: trying %s\n", NETS[netIdx].ssid);
     WiFi.persistent(false);  // сеть из secrets.h не затирает ту, что настроили через портал
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
+    WiFi.begin(NETS[netIdx].ssid, NETS[netIdx].pass);
     WiFi.persistent(true);
-#else
-    return startPhase(PORTAL);
-#endif
   } else if (p == PORTAL) {
     Serial.println("wifi: no network, portal Ilim-Stand is open; relays work over USB");
     wm.startConfigPortal("Ilim-Stand", "ilimstand");
@@ -403,6 +418,8 @@ void startPhase(NetPhase p) {
 void startNetwork() {
   if (wm.getConfigPortalActive()) wm.stopConfigPortal();
   phase = UP;
+  netIdx = 0;
+  lostAt = 0;
   WiFi.setSleepMode(WIFI_NONE_SLEEP);  // без сна плата отвечает сразу
   Serial.printf("wifi: %s, http://%s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
 
@@ -437,6 +454,17 @@ void startNetwork() {
 
 void network() {
   if (phase == UP) {
+    if (WiFi.status() == WL_CONNECTED) {
+      lostAt = 0;
+    } else if (!lostAt) {
+      lostAt = millis();
+    } else if (millis() - lostAt > LOST_MS) {
+      // сеть не вернулась: может, стенд перенесли. Пробуем остальные сети, потом портал.
+      Serial.println("wifi: lost, trying the known networks again");
+      lostAt = 0;
+      mqtt.disconnect();
+      return startPhase(TRY_SAVED);
+    }
     connectMqtt();
     mqtt.loop();
     server.handleClient();
@@ -447,7 +475,10 @@ void network() {
   if (WiFi.status() == WL_CONNECTED) return startNetwork();
   unsigned long in = millis() - phaseAt;
   if (phase == TRY_SAVED && in > TRY_MS) startPhase(TRY_DEFAULT);
-  else if (phase == TRY_DEFAULT && in > TRY_MS) startPhase(PORTAL);
+  else if (phase == TRY_DEFAULT && in > TRY_MS) {
+    netIdx++;
+    startPhase(TRY_DEFAULT);  // следующая сеть из списка, после последней - портал
+  }
   else if (phase == PORTAL && in > PORTAL_RETRY_MS && WiFi.softAPgetStationNum() == 0) {
     // в портал никто не зашёл: может, нужная сеть появилась. Реле при этом не трогаем.
     wm.stopConfigPortal();

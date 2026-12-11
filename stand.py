@@ -12,7 +12,8 @@
 - MqttStand: the stand through the MQTT broker (topics ilim/stand/...). For a server on the internet:
   it needs no route to the stand, only to the broker the stand (or the laptop bridge) publishes to.
 
-Which one is used: STAND_SERIAL set (e.g. /dev/ttyUSB0) -> the board on USB; STAND_URL set
+Which one is used: STAND_SERIAL set (e.g. /dev/ttyUSB0) -> the board on USB (with APP_MQTT_PASSWORD also set:
+USB while the cable is in, the MQTT broker when it is out); STAND_URL set
 (e.g. http://192.168.0.50) -> an ESP32 or site_server.py; STAND_MQTT=1 (+ MQTT_HOST, MQTT_USER,
 MQTT_PASSWORD...) -> the broker; otherwise the simulator.
 """
@@ -323,10 +324,48 @@ class MqttStand:
                 raise StandError("стенд не отвечает: команда отправлена, но он не подтвердил переключение")
 
 
+class AutoStand:
+    """The board on USB while it is plugged into this computer; otherwise the same board through the MQTT
+    broker: it is then on a charger somewhere and on Wi-Fi by itself."""
+
+    def __init__(self, config, port, env):
+        self.config, self.port, self.env = config, port, env
+        self.usb = SerialStand(config, port)
+        self.remote = None
+        self.lock = threading.Lock()
+
+    def on_usb(self):
+        return os.path.exists(self.port)
+
+    def _stand(self):
+        if self.on_usb():
+            return self.usb
+        with self.lock:
+            if self.remote is None:
+                self.remote = MqttStand(self.config, self.env)
+            return self.remote
+
+    @property
+    def mode(self):
+        return "arduino" if self.on_usb() else "mqtt"
+
+    def read(self):
+        return self._stand().read()
+
+    def write(self, changes):
+        return self._stand().write(changes)
+
+
 def open_stand(config=None):
     config = config or Config()
     port = os.environ.get("STAND_SERIAL", "").strip()
     if port:
+        # With the broker login of an app (APP_MQTT_PASSWORD) the stand is still reachable when the cable is out
+        app_password = os.environ.get("APP_MQTT_PASSWORD", "").strip()
+        if app_password and os.environ.get("MQTT_HOST"):
+            env = dict(os.environ, MQTT_USER=os.environ.get("APP_MQTT_USER", "app"), MQTT_PASSWORD=app_password,
+                       MQTT_MCP_CLIENT_ID=os.environ.get("APP_MQTT_CLIENT_ID", "ilim-stand-laptop"))
+            return AutoStand(config, port, env)
         return SerialStand(config, port)
     url = os.environ.get("STAND_URL", "").strip()
     if url:

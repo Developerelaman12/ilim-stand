@@ -66,7 +66,11 @@ class Site:
                 "token": False, "mode": self.home.stand.mode,
                 "names": self.names, "kinds": self.kinds,
                 "scenes": {k: v.get("name", k) for k, v in self.home.config.scenes.items()},
-                "mqtt": self.bridge.client.is_connected() if self.bridge else None}
+                "mqtt": self.bridge.client.is_connected() if self.bridge and self.bridge.running else None}
+
+    def on_usb(self):
+        """False when the board is reached through the broker: it is on Wi-Fi by itself, the cable is out."""
+        return getattr(self.home.stand, "on_usb", lambda: True)()
 
     def write(self, changes):
         self.home.stand.write(changes)
@@ -74,7 +78,7 @@ class Site:
 
     def changed(self):
         """A relay was switched: tell the broker now, not at the next tick."""
-        if self.bridge and self.bridge.client.is_connected():
+        if self.bridge and self.bridge.running and self.bridge.client.is_connected():
             self.bridge.publish()
 
     def record(self):
@@ -154,9 +158,13 @@ class Keys:
 
 
 class MqttBridge:
-    """Publishes the stand to an MQTT broker and takes relay commands from it."""
+    """Publishes the stand to an MQTT broker and takes relay commands from it.
+
+    Works only while the board is on this computer's USB. With the cable out the board talks to the broker
+    itself, and this bridge leaves the broker so the two do not answer for one stand."""
     BASE = "ilim/stand"
     EVERY_S = 5
+    running = False
 
     def __init__(self, site):
         import paho.mqtt.client as mqtt
@@ -171,9 +179,19 @@ class MqttBridge:
         self.client.reconnect_delay_set(1, 30)
 
     def start(self):
+        threading.Thread(target=self.loop, daemon=True).start()
+
+    def join(self):
         self.client.connect_async(os.environ["MQTT_HOST"], int(os.environ.get("MQTT_PORT", 8883)), keepalive=30)
         self.client.loop_start()
-        threading.Thread(target=self.loop, daemon=True).start()
+        self.running = True
+
+    def leave(self):
+        """A clean goodbye: the broker does not mark the stand "offline", the board itself is still there."""
+        self.running = False
+        self.client.disconnect()
+        self.client.loop_stop()
+        print("mqtt: the board is not on USB, the bridge is off", flush=True)
 
     def connected(self, client, userdata, flags, reason, properties):
         print("mqtt:", "connected" if not reason.is_failure else f"refused: {reason}", flush=True)
@@ -188,6 +206,8 @@ class MqttBridge:
         if not m or not 1 <= int(m.group(1)) <= RELAYS or word not in ("ON", "OFF", "1", "0", "TRUE", "FALSE"):
             print("mqtt: ignored", msg.topic, msg.payload[:40], flush=True)
             return
+        if not self.site.on_usb():
+            return  # the board hears this command itself
         try:
             self.site.home.stand.write({int(m.group(1)): word in ("ON", "1", "TRUE")})
             print("mqtt: relay", m.group(1), word, flush=True)
@@ -196,6 +216,8 @@ class MqttBridge:
         self.publish()
 
     def publish(self):
+        if not self.site.on_usb():
+            return
         try:
             st = self.site.state("")
         except StandError:
@@ -214,8 +236,19 @@ class MqttBridge:
             pub(f"/relay/{i}", "ON" if on else "OFF")
 
     def loop(self):
+        beat = 0.0
         while True:
-            if self.client.is_connected():
+            usb = self.site.on_usb()
+            if usb and not self.running:
+                self.join()
+            elif not usb and self.running:
+                self.leave()
+            if self.running and self.client.is_connected():
+                # The board on Wi-Fi publishes the same topics itself. When it drops off, the broker marks
+                # the stand "offline" on its behalf; this bridge is still here, so it says "online" again.
+                if time.time() - beat > 60:
+                    beat = time.time()
+                    self.client.publish(self.BASE + "/availability", "online", qos=1, retain=True)
                 self.publish()
             time.sleep(self.EVERY_S)
 

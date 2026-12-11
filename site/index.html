@@ -178,7 +178,7 @@ function scenes(list){const key=JSON.stringify(list||{});if(key===scenesKey)retu
  const box=$("scenes");box.querySelectorAll("button").forEach(b=>b.remove());
  Object.entries(list||{}).forEach(([id,name])=>{const b=el("button","btn",name);b.type="button";b.onclick=()=>post("scene?name="+encodeURIComponent(id));box.appendChild(b)});
  box.hidden=!Object.keys(list||{}).length}
-const MODE={arduino:"плата подключена по USB",esp32:"плата подключена по Wi-Fi",mqtt:"плата на связи через MQTT",simulator:"симулятор: настоящей платы нет"};
+const MODE={arduino:"плата подключена по USB",esp32:"плата подключена по Wi-Fi",mqtt:"плата работает сама, от зарядки: связь через интернет (MQTT)",simulator:"симулятор: настоящей платы нет"};
 function show(d){
  if(Array.isArray(d.names)&&d.names.length)names=d.names;if(Array.isArray(d.kinds))kinds=d.kinds;
  ch=Array.isArray(d.ch)?d.ch:ch;live=true;scenes(d.scenes);
@@ -199,7 +199,7 @@ function show(d){
 function status(text,cls){if(Date.now()<noteUntil){text=note;cls="bad"}$("pill").className="pill "+cls;$("status").textContent=text}
 async function poll(){
  try{const r=await fetch("state",{cache:"no-store"}),d=await r.json().catch(()=>({}));
-  if(r.ok)show(d);else{live=false;relays();$("grid").classList.add("stale");status(r.status==502?"плата не отвечает: проверьте USB-кабель":"сайт ответил ошибкой","bad")}}
+  if(r.ok)show(d);else{live=false;relays();$("grid").classList.add("stale");status(r.status==502?(d.error||"стенд не отвечает"):"сайт ответил ошибкой","bad")}}
  catch(e){live=false;relays();status("нет связи с сайтом","bad")}
  setTimeout(poll,2000)}
 
